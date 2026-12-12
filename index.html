@@ -1,785 +1,452 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>全球即時匯率換算器 (亞洲與歐美主流幣值)</title>
-  
-  <!-- PWA & Mobile App 標籤支援 -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="全球換匯">
-  <meta name="theme-color" content="#4f46e5">
-  <link rel="apple-touch-icon" href="https://placehold.co/192x192/4f46e5/ffffff?text=FX">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>全球換匯</title>
+<meta name="description" content="亞洲與歐美主流貨幣匯率換算">
+<meta name="theme-color" content="#4f46e5">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="全球換匯">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root {
+    --brand: #4f46e5; --brand-2: #6366f1; --brand-soft: #eef2ff;
+    --bg: #f1f5f9; --card: #fff; --text: #0f172a; --muted: #64748b; --line: #e2e8f0;
+    --danger: #e11d48;
+    --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    background: var(--bg); color: var(--text);
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    display: flex; flex-direction: column; height: 100dvh;
+  }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  button:active { opacity: .75; }
 
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Font Awesome 圖示 -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-    input {
-      user-select: auto;
-    }
-    /* 自訂平滑過渡 */
-    .transition-all-custom {
-      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    /* 隱藏滾動條但保持滾動 */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-  </style>
+  /* 頂部列 */
+  .appbar {
+    flex: none; padding: calc(var(--safe-t) + 10px) 16px 12px;
+    background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .appbar h1 { margin: 0; font-size: 19px; font-weight: 700; }
+  .appbar small { display: block; font-size: 12px; opacity: .8; margin-top: 2px; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 12px; background: rgba(255,255,255,.18); display: grid; place-items: center; }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .spin { animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* 頁面 */
+  .pages { flex: 1; min-height: 0; position: relative; }
+  .page { position: absolute; inset: 0; display: none; flex-direction: column; }
+  .page.active { display: flex; }
+  .scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+
+  /* 換算頁 */
+  .conv { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 12px 0; gap: 10px; }
+  .cards { position: relative; display: flex; flex-direction: column; gap: 8px; }
+  .ccard {
+    background: var(--card); border-radius: 18px; padding: 12px 14px;
+    display: flex; align-items: center; gap: 10px; border: 2px solid transparent;
+    box-shadow: 0 1px 3px rgba(15,23,42,.06);
+  }
+  .ccard.active { border-color: var(--brand); }
+  .cur-btn { display: flex; align-items: center; gap: 8px; flex: none; padding: 6px 8px 6px 4px; border-radius: 12px; background: #f8fafc; }
+  .cur-btn .flag { font-size: 28px; line-height: 1; }
+  .cur-btn .code { font-weight: 700; font-size: 16px; }
+  .cur-btn .name { font-size: 11px; color: var(--muted); }
+  .cur-btn .chev { color: var(--muted); font-size: 12px; }
+  .amount { flex: 1; min-width: 0; text-align: right; }
+  .amount .val { font-size: 30px; font-weight: 800; letter-spacing: -.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ccard.active .amount .val { color: var(--brand); }
+  .amount .lbl { font-size: 11px; color: var(--muted); }
+  .swap {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 40px; height: 40px; border-radius: 50%; background: var(--brand); color: #fff;
+    display: grid; place-items: center; border: 4px solid var(--bg); z-index: 2;
+  }
+  .swap svg { width: 18px; height: 18px; }
+  .rateline { text-align: center; font-size: 12px; color: var(--muted); }
+  .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; padding: 7px 14px; border-radius: 999px; background: var(--card); font-size: 13px; font-weight: 600; color: #334155; box-shadow: 0 1px 2px rgba(15,23,42,.06); }
+
+  .keypad {
+    flex: 1; min-height: 210px; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr;
+    gap: 8px; padding: 4px 0 12px;
+  }
+  .key { background: var(--card); border-radius: 14px; font-size: 24px; font-weight: 600; box-shadow: 0 1px 2px rgba(15,23,42,.08); display: grid; place-items: center; }
+  .key:active { background: #e0e7ff; opacity: 1; }
+  .key.fn { background: #e2e8f0; font-size: 18px; }
+  .key.del { color: var(--danger); }
+  .key.wide { grid-column: span 2; }
+
+  /* 行情頁 */
+  .seg { display: flex; background: #e2e8f0; border-radius: 12px; padding: 3px; margin: 12px 12px 8px; flex: none; }
+  .seg button { flex: 1; padding: 8px 0; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .seg button.on { background: #fff; color: var(--brand); box-shadow: 0 1px 2px rgba(15,23,42,.1); }
+  .base-note { font-size: 12px; color: var(--muted); padding: 0 16px 6px; flex: none; }
+  .list { flex: 1; min-height: 0; padding: 0 12px 12px; }
+  .group { background: var(--card); border-radius: 16px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); width: 100%; text-align: left; }
+  .row:last-child { border-bottom: 0; }
+  .row .flag { font-size: 28px; }
+  .row .meta { flex: 1; min-width: 0; }
+  .row .meta b { font-size: 15px; }
+  .row .meta span { display: block; font-size: 12px; color: var(--muted); }
+  .row .num { text-align: right; font-weight: 700; font-size: 15px; }
+  .row .num span { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+  .row.sel { background: var(--brand-soft); }
+
+  /* 底部分頁列 */
+  .tabbar {
+    flex: none; display: flex; background: rgba(255,255,255,.96); border-top: 1px solid var(--line);
+    padding-bottom: var(--safe-b);
+  }
+  .tab { flex: 1; padding: 8px 0 6px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: #94a3b8; font-weight: 600; }
+  .tab svg { width: 24px; height: 24px; }
+  .tab.on { color: var(--brand); }
+
+  /* 底部選單 (選擇貨幣) */
+  .sheet-mask { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 50; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .sheet-mask.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; background: var(--bg);
+    border-radius: 20px 20px 0 0; max-height: 80dvh; display: flex; flex-direction: column;
+    transform: translateY(100%); transition: transform .25s ease; padding-bottom: var(--safe-b);
+  }
+  .sheet.open { transform: none; }
+  .sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: #cbd5e1; margin: 8px auto 4px; flex: none; }
+  .sheet h3 { margin: 4px 16px 0; font-size: 17px; flex: none; }
+  .sheet .body { padding: 12px; line-height: 1.7; font-size: 14px; color: #334155; }
+  .sheet .ok { margin: 4px 12px 12px; padding: 13px; border-radius: 14px; background: var(--brand); color: #fff; font-weight: 700; flex: none; }
+
+  /* 安裝提示 */
+  .banner { flex: none; display: none; align-items: center; gap: 10px; background: #1e1b4b; color: #fff; padding: 10px 12px; font-size: 13px; }
+  .banner.show { display: flex; }
+  .banner span { flex: 1; }
+  .banner .go { background: #fff; color: var(--brand); padding: 6px 14px; border-radius: 999px; font-weight: 700; }
+  .banner .x { opacity: .7; padding: 4px 6px; font-size: 16px; }
+
+  @media (min-width: 600px) { body { max-width: 480px; margin: 0 auto; box-shadow: 0 0 40px rgba(15,23,42,.12); } }
+</style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col justify-between selection:bg-indigo-500 selection:text-white pb-20 md:pb-6">
+<body>
 
-  <!-- PWA 安裝橫幅 (在支援的瀏覽器或手機上彈出) -->
-  <div id="pwaInstallBanner" class="hidden bg-gradient-to-r from-indigo-600 to-blue-600 text-white px-4 py-2.5 shadow-md flex items-center justify-between text-xs sticky top-0 z-50">
-    <div class="flex items-center gap-2">
-      <div class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center font-bold">
-        <i class="fa-solid fa-download"></i>
-      </div>
-      <div>
-        <span class="font-semibold block">安裝「全球換匯」到手機主畫面</span>
-        <span class="text-indigo-100 text-[11px]">像原生 App 一樣離線快速使用</span>
-      </div>
+  <header class="appbar">
+    <div>
+      <h1>全球換匯</h1>
+      <small id="updated">亞洲 & 歐美主流貨幣</small>
     </div>
-    <div class="flex items-center gap-2">
-      <button id="pwaInstallBtn" class="bg-white text-indigo-700 px-3 py-1 rounded-full font-bold shadow hover:bg-indigo-50 active:scale-95 transition-all">安裝</button>
-      <button id="pwaCloseBtn" class="text-white/80 hover:text-white p-1 text-sm"><i class="fa-solid fa-xmark"></i></button>
-    </div>
-  </div>
-
-  <!-- 頂部導航列 (App 風格 Header) -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between">
-      <div class="flex items-center space-x-3">
-        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-500 flex items-center justify-center text-white shadow-md shadow-indigo-100">
-          <i class="fa-solid fa-coins text-base sm:text-lg"></i>
-        </div>
-        <div>
-          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">全球換匯 App</h1>
-          <p class="text-[11px] sm:text-xs text-slate-500">亞洲 & 歐美重點貨幣即時對匯</p>
-        </div>
-      </div>
-      <div class="flex items-center space-x-2">
-        <button id="refreshBtn" class="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 active:scale-95 rounded-lg transition-all" title="更新匯率行情">
-          <i class="fa-solid fa-rotate text-slate-500" id="refreshIcon"></i>
-          <span class="hidden sm:inline">更新匯率</span>
-        </button>
-        <button id="iosInstallTipBtn" class="md:hidden text-xs bg-indigo-50 text-indigo-600 px-2.5 py-1.5 rounded-lg font-medium flex items-center gap-1">
-          <i class="fa-solid fa-mobile-screen-button"></i> App指引
-        </button>
-      </div>
-    </div>
+    <button class="icon-btn" id="refreshBtn" aria-label="更新匯率">
+      <svg id="refreshIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
   </header>
 
-  <!-- iOS 安裝指引彈窗 Modal -->
-  <div id="iosModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-3xl p-6 w-full max-w-sm space-y-4 shadow-2xl animate-fade-in">
-      <div class="flex justify-between items-center">
-        <h3 class="font-bold text-slate-900 flex items-center gap-2">
-          <i class="fa-brands fa-apple text-lg"></i> 安裝至 iPhone / iPad
-        </h3>
-        <button onclick="toggleIosModal(false)" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
-      </div>
-      <div class="text-xs text-slate-600 space-y-3">
-        <p class="flex items-center gap-2">
-          <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">1</span>
-          點擊 Safari 瀏覽器底部的 <strong>分享按鈕</strong> (<i class="fa-solid fa-arrow-up-from-bracket"></i>)。
-        </p>
-        <p class="flex items-center gap-2">
-          <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">2</span>
-          在選單中向下滑動，選擇 <strong>「加入主畫面」</strong> (<i class="fa-regular fa-square-plus"></i>)。
-        </p>
-        <p class="flex items-center gap-2">
-          <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">3</span>
-          點擊右上角的 <strong>「新增」</strong>，即可在桌面享受無瀏覽器邊框的 App 體驗！
-        </p>
-      </div>
-      <button onclick="toggleIosModal(false)" class="w-full bg-indigo-600 text-white py-2.5 rounded-xl font-semibold text-xs shadow-md">我知道了</button>
-    </div>
+  <div class="banner" id="installBanner">
+    <span>把「全球換匯」安裝到手機主畫面</span>
+    <button class="go" id="installGo">安裝</button>
+    <button class="x" id="installClose" aria-label="關閉">✕</button>
   </div>
 
-  <!-- 主要內容區 -->
-  <main class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-8 w-full flex-grow">
-    
-    <!-- 分類快速切換 -->
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-4 sm:mb-6">
-      <div class="flex items-center bg-slate-200/80 p-1 rounded-xl text-xs sm:text-sm font-medium text-slate-600">
-        <button id="filterAll" class="px-3 py-1.5 rounded-lg bg-white text-indigo-600 shadow-xs font-semibold transition-all">全部貨幣</button>
-        <button id="filterAsia" class="px-3 py-1.5 rounded-lg hover:text-slate-900 transition-all">亞洲地區</button>
-        <button id="filterWest" class="px-3 py-1.5 rounded-lg hover:text-slate-900 transition-all">歐美地區</button>
+  <div class="pages">
+    <!-- 換算 -->
+    <section class="page active" id="page-convert">
+      <div class="conv">
+        <div class="cards">
+          <div class="ccard active" id="cardFrom">
+            <button class="cur-btn" data-pick="from">
+              <span class="flag" id="fromFlag"></span>
+              <span><div class="code" id="fromCode"></div><div class="name" id="fromName"></div></span>
+              <span class="chev">▼</span>
+            </button>
+            <div class="amount"><div class="val" id="fromVal">0</div><div class="lbl">持有 / 支付</div></div>
+          </div>
+          <button class="swap" id="swapBtn" aria-label="對調">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M21 16l-4 4-4-4"/></svg>
+          </button>
+          <div class="ccard" id="cardTo">
+            <button class="cur-btn" data-pick="to">
+              <span class="flag" id="toFlag"></span>
+              <span><div class="code" id="toCode"></div><div class="name" id="toName"></div></span>
+              <span class="chev">▼</span>
+            </button>
+            <div class="amount"><div class="val" id="toVal">0</div><div class="lbl">兌換為</div></div>
+          </div>
+        </div>
+        <div class="rateline" id="rateLine"></div>
+        <div class="chips" id="chips"></div>
+        <div class="keypad" id="keypad">
+          <button class="key" data-k="7">7</button><button class="key" data-k="8">8</button><button class="key" data-k="9">9</button><button class="key fn del" data-k="back">⌫</button>
+          <button class="key" data-k="4">4</button><button class="key" data-k="5">5</button><button class="key" data-k="6">6</button><button class="key fn" data-k="clear">C</button>
+          <button class="key" data-k="1">1</button><button class="key" data-k="2">2</button><button class="key" data-k="3">3</button><button class="key fn" data-k="00">00</button>
+          <button class="key" data-k=".">.</button><button class="key wide" data-k="0">0</button><button class="key fn" data-k="swap" aria-label="對調">⇅</button>
+        </div>
       </div>
+    </section>
 
-      <!-- 基準幣值提示標籤 -->
-      <div class="flex items-center space-x-2 text-xs text-slate-500 bg-white border border-slate-200 px-3 py-1.5 rounded-lg shadow-2xs">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-        <span id="lastUpdatedTime">更新於: 即時連線</span>
+    <!-- 行情 -->
+    <section class="page" id="page-rates">
+      <div class="seg" id="rateSeg">
+        <button data-f="all" class="on">全部</button><button data-f="asia">亞洲</button><button data-f="west">歐美</button>
       </div>
-    </div>
+      <div class="base-note" id="baseNote"></div>
+      <div class="list scroll"><div class="group" id="rateList"></div></div>
+    </section>
+  </div>
 
-    <!-- 頁面容器：支援 Tab 切換 (在手機上切換換匯/看板) -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
-      
-      <!-- 換匯計算主面板 (Tab: converter) -->
-      <div id="tabContentConverter" class="lg:col-span-7 space-y-4 sm:space-y-6">
-        
-        <div class="bg-white rounded-3xl p-5 sm:p-8 shadow-xl shadow-slate-200/50 border border-slate-100 relative">
-          
-          <!-- 換匯表單 -->
-          <div class="space-y-4 sm:space-y-6">
-            
-            <!-- 賣出 / 持有幣別 (From) -->
-            <div>
-              <div class="flex justify-between items-center mb-1.5">
-                <label class="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                  <i class="fa-solid fa-arrow-up-from-bracket text-indigo-500"></i> 持有 / 支付幣別
-                </label>
-                <span class="text-xs text-slate-400" id="fromRegionBadge">地區：亞洲</span>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                <!-- 幣別下拉 -->
-                <div class="sm:col-span-5 relative">
-                  <select id="fromCurrency" class="w-full bg-slate-50 hover:bg-slate-100/80 border border-slate-200 rounded-2xl py-3.5 pl-3.5 pr-8 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all appearance-none cursor-pointer">
-                    <!-- JS 自動生成 -->
-                  </select>
-                  <div class="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
-                    <i class="fa-solid fa-chevron-down text-xs"></i>
-                  </div>
-                </div>
-
-                <!-- 金額輸入框 -->
-                <div class="sm:col-span-7 relative">
-                  <input type="number" id="fromAmount" min="0" step="any" value="1000" placeholder="請輸入金額" class="w-full bg-slate-50 hover:bg-slate-100/80 border border-slate-200 rounded-2xl py-3.5 px-4 text-lg font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all text-right pr-12">
-                  <span id="fromSymbol" class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400 pointer-events-none">TWD</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- 對調按鈕 -->
-            <div class="relative flex justify-center my-1">
-              <div class="absolute inset-0 flex items-center">
-                <div class="w-full border-t border-slate-200"></div>
-              </div>
-              <button id="swapBtn" type="button" class="relative z-10 w-11 h-11 bg-white hover:bg-indigo-600 text-indigo-600 hover:text-white border-2 border-indigo-100 hover:border-indigo-600 rounded-full flex items-center justify-center shadow-md transition-all-custom transform hover:rotate-180 active:scale-90">
-                <i class="fa-solid fa-arrow-right-arrow-left text-sm"></i>
-              </button>
-            </div>
-
-            <!-- 買入 / 目標幣別 (To) -->
-            <div>
-              <div class="flex justify-between items-center mb-1.5">
-                <label class="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                  <i class="fa-solid fa-arrow-down-to-bracket text-emerald-500"></i> 目標 / 兌換幣別
-                </label>
-                <span class="text-xs text-slate-400" id="toRegionBadge">地區：歐美</span>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                <!-- 幣別下拉 -->
-                <div class="sm:col-span-5 relative">
-                  <select id="toCurrency" class="w-full bg-slate-50 hover:bg-slate-100/80 border border-slate-200 rounded-2xl py-3.5 pl-3.5 pr-8 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all appearance-none cursor-pointer">
-                    <!-- JS 自動生成 -->
-                  </select>
-                  <div class="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
-                    <i class="fa-solid fa-chevron-down text-xs"></i>
-                  </div>
-                </div>
-
-                <!-- 金額顯示/輸入框 -->
-                <div class="sm:col-span-7 relative">
-                  <input type="number" id="toAmount" min="0" step="any" placeholder="計算結果" class="w-full bg-slate-100/90 border border-slate-200 rounded-2xl py-3.5 px-4 text-lg font-bold text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all text-right pr-12">
-                  <span id="toSymbol" class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400 pointer-events-none">USD</span>
-                </div>
-              </div>
-            </div>
-
-          </div>
-
-          <!-- 計算匯率摘要卡片 -->
-          <div class="mt-6 pt-5 border-t border-slate-100 bg-indigo-50/50 -mx-5 -mb-5 sm:-mx-8 sm:-mb-8 p-5 sm:p-8 rounded-b-3xl">
-            <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 mb-1">
-              <span class="text-xs text-indigo-950 font-medium">即時兌換結果</span>
-              <span class="text-xs text-slate-500" id="rateFormula">1 TWD ≈ 0.0312 USD</span>
-            </div>
-            
-            <div class="flex items-baseline space-x-2">
-              <span class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight" id="resultTotalDisplay">
-                0.00
-              </span>
-              <span class="text-lg sm:text-xl font-bold text-indigo-600" id="resultTargetUnit">
-                USD
-              </span>
-            </div>
-
-            <!-- 反向參考匯率 -->
-            <div class="mt-3 flex items-center justify-between text-[11px] sm:text-xs text-slate-500">
-              <span id="inverseRateFormula">1 USD ≈ 32.05 TWD</span>
-              <span class="inline-flex items-center gap-1 text-emerald-600 font-medium">
-                <i class="fa-solid fa-shield-check"></i> 免手續費純匯率參考
-              </span>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- 常用快捷面額按鈕 -->
-        <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span class="font-semibold text-slate-500"><i class="fa-solid fa-bolt text-amber-500 mr-1"></i>快捷金額：</span>
-          <div class="flex flex-wrap gap-1.5 sm:gap-2">
-            <button onclick="setAmount(100)" class="px-2.5 py-1.5 bg-slate-100 active:bg-indigo-100 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg font-medium transition-all">100</button>
-            <button onclick="setAmount(1000)" class="px-2.5 py-1.5 bg-slate-100 active:bg-indigo-100 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg font-medium transition-all">1,000</button>
-            <button onclick="setAmount(5000)" class="px-2.5 py-1.5 bg-slate-100 active:bg-indigo-100 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg font-medium transition-all">5,000</button>
-            <button onclick="setAmount(10000)" class="px-2.5 py-1.5 bg-slate-100 active:bg-indigo-100 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg font-medium transition-all">10,000</button>
-            <button onclick="setAmount(50000)" class="px-2.5 py-1.5 bg-slate-100 active:bg-indigo-100 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg font-medium transition-all">50,000</button>
-          </div>
-        </div>
-
-        <!-- 專用手機虛擬鍵盤切換卡片 (可在手機上直接點擊輸入，極佳觸控反饋) -->
-        <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200">
-          <div class="flex items-center justify-between mb-3 text-xs text-slate-500">
-            <span class="font-semibold text-slate-700 flex items-center gap-1.5">
-              <i class="fa-solid fa-calculator text-indigo-500"></i> 便捷數字小鍵盤
-            </span>
-            <span class="text-[11px] text-slate-400">點擊直接鍵入「持有金額」</span>
-          </div>
-          <div class="grid grid-cols-4 gap-2 text-sm font-semibold">
-            <button onclick="keypadInput('1')" class="py-2.5 bg-slate-50 hover:bg-indigo-50 active:bg-indigo-100 rounded-xl text-slate-800 transition-all">1</button>
-            <button onclick="keypadInput('2')" class="py-2.5 bg-slate-50 hover:bg-indigo-50 active:bg-indigo-100 rounded-xl text-slate-800 transition-all">2</button>
-            <button onclick="keypadInput('3')" class="py-2.5 bg-slate-50 hover:bg-indigo-50 active:bg-indigo-100 rounded-xl text-slate-800 transition-all">3</button>
-            <button onclick="keypadInput('backspace')" class="py-2.5 bg-rose-50 text-rose-600 hover:bg-rose-100 active:bg-rose-200 rounded-xl transition-all"><i class="fa-solid fa-delete-left"></i></button>
-            
-            <button onclick="keypadInput('4')" class="py-2.5 bg-slate-50 hover:bg-indigo-50 active:bg-indigo-100 rounded-xl text-slate-800 transition-all">4</button>
-            <button onclick="keypadInput('5')" class="py-2.5 bg-slate-50 hover:bg-indigo-50 active:bg-indigo-100 rounded-xl text-slate-800 transition-all">5</button>
-            <button onclick="keypadInput('6')" class="py-2.5 bg-slate-50 hover:bg-indigo-50 active:bg-indigo-100 rounded-xl text-slate-800 transition-all">6</button>
-            <button onclick="keypadInput('clear')" class="py-2.5 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-xl transition-all text-xs font-bold">C</button>
-            
-            <button onclick="keypadInput('7')" class="py-2.5 bg-slate-50 hover:bg-indigo-50 active:bg-indigo-100 rounded-xl text-slate-800 transition-all">7</button>
-            <button onclick="keypadInput('8')" class="py-2.5 bg-slate-50 hover:bg-indigo-50 active:bg-indigo-100 rounded-xl text-slate-800 transition-all">8</button>
-            <button onclick="keypadInput('9')" class="py-2.5 bg-slate-50 hover:bg-indigo-50 active:bg-indigo-100 rounded-xl text-slate-800 transition-all">9</button>
-            <button onclick="keypadInput('00')" class="py-2.5 bg-slate-50 hover:bg-indigo-50 active:bg-indigo-100 rounded-xl text-slate-800 transition-all">00</button>
-            
-            <button onclick="keypadInput('.')" class="py-2.5 bg-slate-50 hover:bg-indigo-50 active:bg-indigo-100 rounded-xl text-slate-800 transition-all font-bold">.</button>
-            <button onclick="keypadInput('0')" class="col-span-2 py-2.5 bg-slate-50 hover:bg-indigo-50 active:bg-indigo-100 rounded-xl text-slate-800 transition-all">0</button>
-            <button onclick="swapCurrencies()" class="py-2.5 bg-indigo-600 text-white rounded-xl shadow hover:bg-indigo-700 active:scale-95 transition-all"><i class="fa-solid fa-arrows-rotate"></i></button>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- 右側：貨幣分類概覽與匯率看板 (Tab: rates) -->
-      <div id="tabContentRates" class="lg:col-span-5 space-y-4 sm:space-y-6 hidden lg:block">
-        
-        <!-- 當前幣別與常用匯率看板 -->
-        <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-xl shadow-slate-200/50 border border-slate-100">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
-              <i class="fa-solid fa-chart-line text-indigo-600"></i>
-              主要匯率快速對照表
-            </h2>
-            <span class="text-xs bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full font-medium" id="quickCompareBase">
-              對比基準: 1 USD
-            </span>
-          </div>
-
-          <!-- 匯率清單列表 -->
-          <div class="divide-y divide-slate-100 max-h-[500px] overflow-y-auto pr-1 no-scrollbar" id="exchangeRateList">
-            <!-- 由 JS 動態生成 -->
-          </div>
-        </div>
-
-        <!-- 幣別分類小知識提示 -->
-        <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-3xl p-5 sm:p-6 shadow-lg">
-          <div class="flex items-center space-x-3 mb-2.5">
-            <div class="w-8 h-8 rounded-lg bg-indigo-500/30 flex items-center justify-center text-indigo-300">
-              <i class="fa-solid fa-earth-americas"></i>
-            </div>
-            <h3 class="font-semibold text-sm">App 原生手感與離線支援</h3>
-          </div>
-          <p class="text-xs text-slate-300 leading-relaxed">
-            本工具支援 PWA 規範。在手機上安裝後可像 App 一樣全螢幕啟動，且在無網路時也能基於快取匯率進行估算。
-          </p>
-        </div>
-
-      </div>
-
-    </div>
-
-  </main>
-
-  <!-- 手機端 App 底部導航 Bar (只有手機螢幕顯示) -->
-  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-40 px-6 py-2 flex justify-around items-center">
-    <button id="navBtnConverter" onclick="switchMobileTab('converter')" class="flex flex-col items-center gap-1 text-indigo-600 font-semibold text-xs">
-      <i class="fa-solid fa-calculator text-lg"></i>
-      <span>快速換算</span>
+  <nav class="tabbar">
+    <button class="tab on" data-tab="convert">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8"/></svg>
+      換算
     </button>
-    <button id="navBtnRates" onclick="switchMobileTab('rates')" class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600 font-medium text-xs">
-      <i class="fa-solid fa-arrow-trend-up text-lg"></i>
-      <span>匯率行情</span>
+    <button class="tab" data-tab="rates">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+      匯率行情
     </button>
-    <button onclick="toggleIosModal(true)" class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600 font-medium text-xs">
-      <i class="fa-solid fa-circle-down text-lg"></i>
-      <span>安裝 App</span>
+    <button class="tab" data-tab="install" id="tabInstall">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+      安裝 App
     </button>
   </nav>
 
-  <!-- 換匯邏輯核心與 PWA 服務註冊 -->
-  <script>
-    // 貨幣資料庫 (含分區、符號、基準對美元匯率 1 USD = x 該貨幣)
-    const currencies = [
-      // 亞洲幣別 (Asia)
-      { code: 'TWD', name: '新台幣', region: 'asia', flag: '🇹🇼', symbol: 'NT$', rateToUSD: 32.15 },
-      { code: 'JPY', name: '日圓', region: 'asia', flag: '🇯🇵', symbol: '¥', rateToUSD: 153.80 },
-      { code: 'KRW', name: '韓元', region: 'asia', flag: '🇰🇷', symbol: '₩', rateToUSD: 1385.50 },
-      { code: 'CNY', name: '人民幣', region: 'asia', flag: '🇨🇳', symbol: '¥', rateToUSD: 7.24 },
-      { code: 'HKD', name: '港幣', region: 'asia', flag: '🇭🇰', symbol: 'HK$', rateToUSD: 7.82 },
-      { code: 'SGD', name: '新加坡幣', region: 'asia', flag: '🇸🇬', symbol: 'S$', rateToUSD: 1.35 },
-      { code: 'THB', name: '泰銖', region: 'asia', flag: '🇹🇭', symbol: '฿', rateToUSD: 36.65 },
-      { code: 'MYR', name: '馬來西亞令吉', region: 'asia', flag: '🇲🇾', symbol: 'RM', rateToUSD: 4.71 },
-      { code: 'VND', name: '越南盾', region: 'asia', flag: '🇻🇳', symbol: '₫', rateToUSD: 25420.0 },
+  <!-- 底部選單 -->
+  <div class="sheet-mask" id="mask"></div>
+  <div class="sheet" id="pickSheet">
+    <div class="grab"></div>
+    <h3 id="pickTitle">選擇貨幣</h3>
+    <div class="seg" id="pickSeg">
+      <button data-f="all" class="on">全部</button><button data-f="asia">亞洲</button><button data-f="west">歐美</button>
+    </div>
+    <div class="list scroll"><div class="group" id="pickList"></div></div>
+  </div>
+  <div class="sheet" id="installSheet">
+    <div class="grab"></div>
+    <h3>安裝到手機主畫面</h3>
+    <div class="body">
+      <b>iPhone / iPad（Safari）</b><br>
+      1. 點底部的「分享」按鈕 ⬆️<br>
+      2. 選「加入主畫面」<br>
+      3. 點右上角「新增」<br><br>
+      <b>Android（Chrome）</b><br>
+      1. 點右上角「⋮」選單<br>
+      2. 選「安裝應用程式」或「加到主畫面」<br><br>
+      安裝後會以全螢幕 App 開啟，沒有網路時也能使用上次的匯率換算。
+    </div>
+    <button class="ok" id="installOk">我知道了</button>
+  </div>
 
-      // 歐美幣別 (West: 歐洲 / 美洲 / 大洋洲主要體系)
-      { code: 'USD', name: '美元', region: 'west', flag: '🇺🇸', symbol: '$', rateToUSD: 1.0 },
-      { code: 'EUR', name: '歐元', region: 'west', flag: '🇪🇺', symbol: '€', rateToUSD: 0.925 },
-      { code: 'GBP', name: '英鎊', region: 'west', flag: '🇬🇧', symbol: '£', rateToUSD: 0.792 },
-      { code: 'CHF', name: '瑞士法郎', region: 'west', flag: '🇨🇭', symbol: 'CHF', rateToUSD: 0.908 },
-      { code: 'CAD', name: '加拿大幣', region: 'west', flag: '🇨🇦', symbol: 'C$', rateToUSD: 1.37 },
-      { code: 'AUD', name: '澳幣', region: 'west', flag: '🇦🇺', symbol: 'A$', rateToUSD: 1.52 },
-      { code: 'NZD', name: '紐西蘭幣', region: 'west', flag: '🇳🇿', symbol: 'NZ$', rateToUSD: 1.66 }
-    ];
+<script>
+// 1 USD = rateToUSD 單位該貨幣
+const currencies = [
+  { code: 'TWD', name: '新台幣', region: 'asia', flag: '🇹🇼', symbol: 'NT$', rateToUSD: 32.15 },
+  { code: 'JPY', name: '日圓', region: 'asia', flag: '🇯🇵', symbol: '¥', rateToUSD: 153.80 },
+  { code: 'KRW', name: '韓元', region: 'asia', flag: '🇰🇷', symbol: '₩', rateToUSD: 1385.50 },
+  { code: 'CNY', name: '人民幣', region: 'asia', flag: '🇨🇳', symbol: '¥', rateToUSD: 7.24 },
+  { code: 'HKD', name: '港幣', region: 'asia', flag: '🇭🇰', symbol: 'HK$', rateToUSD: 7.82 },
+  { code: 'SGD', name: '新加坡幣', region: 'asia', flag: '🇸🇬', symbol: 'S$', rateToUSD: 1.35 },
+  { code: 'THB', name: '泰銖', region: 'asia', flag: '🇹🇭', symbol: '฿', rateToUSD: 36.65 },
+  { code: 'MYR', name: '馬來西亞令吉', region: 'asia', flag: '🇲🇾', symbol: 'RM', rateToUSD: 4.71 },
+  { code: 'VND', name: '越南盾', region: 'asia', flag: '🇻🇳', symbol: '₫', rateToUSD: 25420.0 },
+  { code: 'USD', name: '美元', region: 'west', flag: '🇺🇸', symbol: '$', rateToUSD: 1.0 },
+  { code: 'EUR', name: '歐元', region: 'west', flag: '🇪🇺', symbol: '€', rateToUSD: 0.925 },
+  { code: 'GBP', name: '英鎊', region: 'west', flag: '🇬🇧', symbol: '£', rateToUSD: 0.792 },
+  { code: 'CHF', name: '瑞士法郎', region: 'west', flag: '🇨🇭', symbol: 'CHF', rateToUSD: 0.908 },
+  { code: 'CAD', name: '加拿大幣', region: 'west', flag: '🇨🇦', symbol: 'C$', rateToUSD: 1.37 },
+  { code: 'AUD', name: '澳幣', region: 'west', flag: '🇦🇺', symbol: 'A$', rateToUSD: 1.52 },
+  { code: 'NZD', name: '紐西蘭幣', region: 'west', flag: '🇳🇿', symbol: 'NZ$', rateToUSD: 1.66 }
+];
+const $ = id => document.getElementById(id);
+const byCode = code => currencies.find(c => c.code === code);
 
-    // DOM 元素引用
-    const fromCurrencySelect = document.getElementById('fromCurrency');
-    const toCurrencySelect = document.getElementById('toCurrency');
-    const fromAmountInput = document.getElementById('fromAmount');
-    const toAmountInput = document.getElementById('toAmount');
-    const fromSymbol = document.getElementById('fromSymbol');
-    const toSymbol = document.getElementById('toSymbol');
-    const swapBtn = document.getElementById('swapBtn');
-    const rateFormula = document.getElementById('rateFormula');
-    const inverseRateFormula = document.getElementById('inverseRateFormula');
-    const resultTotalDisplay = document.getElementById('resultTotalDisplay');
-    const resultTargetUnit = document.getElementById('resultTargetUnit');
-    const fromRegionBadge = document.getElementById('fromRegionBadge');
-    const toRegionBadge = document.getElementById('toRegionBadge');
-    const exchangeRateList = document.getElementById('exchangeRateList');
-    const quickCompareBase = document.getElementById('quickCompareBase');
-    const refreshBtn = document.getElementById('refreshBtn');
-    const refreshIcon = document.getElementById('refreshIcon');
-    const lastUpdatedTime = document.getElementById('lastUpdatedTime');
+const saved = JSON.parse(localStorage.getItem('fx-state') || '{}');
+const state = {
+  from: byCode(saved.from) ? saved.from : 'TWD',
+  to: byCode(saved.to) ? saved.to : 'USD',
+  input: saved.input || '1000',   // 正在輸入的字串
+  side: 'from',                   // 鍵盤輸入的一方
+  fresh: true,                    // 下一個數字取代目前金額
+  rateFilter: 'all',
+  pickFor: 'from', pickFilter: 'all'
+};
+const save = () => localStorage.setItem('fx-state', JSON.stringify({ from: state.from, to: state.to, input: state.input }));
 
-    // 手機 Tab 切換功能
-    window.switchMobileTab = function(tab) {
-      const tabConverter = document.getElementById('tabContentConverter');
-      const tabRates = document.getElementById('tabContentRates');
-      const navBtnConverter = document.getElementById('navBtnConverter');
-      const navBtnRates = document.getElementById('navBtnRates');
+function fmt(v) {
+  if (!isFinite(v)) return '0';
+  if (v === 0) return '0';
+  if (v >= 1000) return v.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  if (v >= 1) return v.toLocaleString('en-US', { maximumFractionDigits: 4 });
+  return v.toLocaleString('en-US', { maximumSignificantDigits: 4 });
+}
+function fmtInput(s) {
+  const [i, d] = s.split('.');
+  const iv = Number(i || 0).toLocaleString('en-US');
+  return d !== undefined ? `${iv}.${d}` : iv;
+}
+const rate = (a, b) => byCode(b).rateToUSD / byCode(a).rateToUSD;
 
-      if (tab === 'converter') {
-        tabConverter.classList.remove('hidden');
-        tabRates.classList.add('hidden');
-        navBtnConverter.className = "flex flex-col items-center gap-1 text-indigo-600 font-semibold text-xs";
-        navBtnRates.className = "flex flex-col items-center gap-1 text-slate-400 font-medium text-xs";
-      } else {
-        tabConverter.classList.add('hidden');
-        tabRates.classList.remove('hidden');
-        navBtnConverter.className = "flex flex-col items-center gap-1 text-slate-400 font-medium text-xs";
-        navBtnRates.className = "flex flex-col items-center gap-1 text-indigo-600 font-semibold text-xs";
-      }
-    };
+function render() {
+  const f = byCode(state.from), t = byCode(state.to);
+  $('fromFlag').textContent = f.flag; $('fromCode').textContent = f.code; $('fromName').textContent = f.name;
+  $('toFlag').textContent = t.flag; $('toCode').textContent = t.code; $('toName').textContent = t.name;
+  const typed = parseFloat(state.input) || 0;
+  if (state.side === 'from') {
+    $('fromVal').textContent = fmtInput(state.input);
+    $('toVal').textContent = fmt(typed * rate(state.from, state.to));
+  } else {
+    $('toVal').textContent = fmtInput(state.input);
+    $('fromVal').textContent = fmt(typed * rate(state.to, state.from));
+  }
+  $('cardFrom').classList.toggle('active', state.side === 'from');
+  $('cardTo').classList.toggle('active', state.side === 'to');
+  $('rateLine').textContent = `1 ${f.code} ≈ ${fmt(rate(f.code, t.code))} ${t.code}　·　1 ${t.code} ≈ ${fmt(rate(t.code, f.code))} ${f.code}`;
+  renderRates();
+  save();
+}
 
-    // 虛擬數字小鍵盤操作
-    window.keypadInput = function(action) {
-      let cur = fromAmountInput.value.toString();
-      if (action === 'clear') {
-        cur = '0';
-      } else if (action === 'backspace') {
-        cur = cur.slice(0, -1);
-        if (cur === '' || cur === '-') cur = '0';
-      } else if (action === '.') {
-        if (!cur.includes('.')) cur += '.';
-      } else if (action === '00') {
-        if (cur !== '0') cur += '00';
-      } else {
-        if (cur === '0') cur = action;
-        else cur += action;
-      }
-      fromAmountInput.value = cur;
-      calculateFromAmount();
-    };
+function renderRates() {
+  const base = byCode(state.from);
+  $('baseNote').textContent = `以 1 ${base.code}（${base.name}）為基準，點一下設為兌換目標`;
+  $('rateList').innerHTML = currencies
+    .filter(c => c.code !== base.code && (state.rateFilter === 'all' || c.region === state.rateFilter))
+    .map(c => `<button class="row${c.code === state.to ? ' sel' : ''}" data-code="${c.code}">
+        <span class="flag">${c.flag}</span>
+        <span class="meta"><b>${c.code}</b><span>${c.name}</span></span>
+        <span class="num">${fmt(rate(base.code, c.code))}<span>${c.symbol}</span></span>
+      </button>`).join('');
+}
 
-    // iOS 導引彈窗控制
-    window.toggleIosModal = function(show) {
-      const modal = document.getElementById('iosModal');
-      if (show) modal.classList.remove('hidden');
-      else modal.classList.add('hidden');
-    };
+function renderPick() {
+  const cur = state.pickFor === 'from' ? state.from : state.to;
+  $('pickTitle').textContent = state.pickFor === 'from' ? '選擇持有貨幣' : '選擇兌換貨幣';
+  $('pickList').innerHTML = currencies
+    .filter(c => state.pickFilter === 'all' || c.region === state.pickFilter)
+    .map(c => `<button class="row${c.code === cur ? ' sel' : ''}" data-code="${c.code}">
+        <span class="flag">${c.flag}</span>
+        <span class="meta"><b>${c.code}</b><span>${c.name}</span></span>
+        <span class="num">${c.code === cur ? '✓' : ''}</span>
+      </button>`).join('');
+}
 
-    // PWA 安裝邏輯 (Android/Chrome/Edge)
-    let deferredPrompt;
-    const pwaBanner = document.getElementById('pwaInstallBanner');
-    const pwaInstallBtn = document.getElementById('pwaInstallBtn');
-    const pwaCloseBtn = document.getElementById('pwaCloseBtn');
+// 鍵盤
+function key(k) {
+  let s = state.input;
+  if (k === 'swap') return swap();
+  if (state.fresh && k !== 'back') s = '0';
+  state.fresh = false;
+  if (k === 'clear') s = '0';
+  else if (k === 'back') s = s.length > 1 ? s.slice(0, -1) : '0';
+  else if (k === '.') { if (!s.includes('.')) s += '.'; }
+  else if (s.replace('.', '').length >= 12) return;
+  else if (k === '00') { if (s !== '0') s += '00'; }
+  else s = s === '0' ? k : s + k;
+  state.input = s;
+  render();
+}
+function setSide(side) {
+  if (state.side === side) return;
+  // 把目前另一邊顯示的數值作為新的輸入起點
+  const typed = parseFloat(state.input) || 0;
+  const other = state.side === 'from' ? typed * rate(state.from, state.to) : typed * rate(state.to, state.from);
+  state.input = String(+other.toFixed(other >= 1 ? 2 : 4));
+  state.side = side;
+  state.fresh = true;
+  render();
+}
+function swap() {
+  [state.from, state.to] = [state.to, state.from];
+  render();
+}
 
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      pwaBanner.classList.remove('hidden');
-    });
+$('keypad').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) key(b.dataset.k); });
+$('swapBtn').addEventListener('click', swap);
+$('cardFrom').addEventListener('click', e => { if (!e.target.closest('.cur-btn')) setSide('from'); });
+$('cardTo').addEventListener('click', e => { if (!e.target.closest('.cur-btn')) setSide('to'); });
+$('chips').innerHTML = [100, 1000, 5000, 10000, 50000].map(v => `<button class="chip" data-v="${v}">${v.toLocaleString('en-US')}</button>`).join('');
+$('chips').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { state.input = b.dataset.v; state.fresh = true; render(); } });
 
-    pwaInstallBtn.addEventListener('click', async () => {
-      if (deferredPrompt) {
-        deferredPrompt.prompt();
-        const { outcome } = await deferredPrompt.userChoice;
-        if (outcome === 'accepted') {
-          pwaBanner.classList.add('hidden');
-        }
-        deferredPrompt = null;
-      }
-    });
+// 分頁
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  if (t.dataset.tab === 'install') return openSheet('installSheet');
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + t.dataset.tab));
+}));
 
-    pwaCloseBtn.addEventListener('click', () => {
-      pwaBanner.classList.add('hidden');
-    });
+// 分段篩選
+function bindSeg(id, onChange) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('[data-f]'); if (!b) return;
+    $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    onChange(b.dataset.f);
+  });
+}
+bindSeg('rateSeg', f => { state.rateFilter = f; renderRates(); });
+bindSeg('pickSeg', f => { state.pickFilter = f; renderPick(); });
 
-    document.getElementById('iosInstallTipBtn')?.addEventListener('click', () => {
-      toggleIosModal(true);
-    });
+$('rateList').addEventListener('click', e => {
+  const r = e.target.closest('[data-code]'); if (!r) return;
+  state.to = r.dataset.code; render();
+  document.querySelector('.tab[data-tab="convert"]').click();
+});
 
-    // 動態產生 Web Manifest 讓手機可安裝為 App
-    const manifestJson = {
-      name: "全球換匯 App",
-      short_name: "全球換匯",
-      start_url: window.location.href,
-      display: "standalone",
-      background_color: "#ffffff",
-      theme_color: "#4f46e5",
-      icons: [
-        {
-          src: "https://placehold.co/192x192/4f46e5/ffffff?text=FX",
-          sizes: "192x192",
-          type: "image/png"
-        },
-        {
-          src: "https://placehold.co/512x512/4f46e5/ffffff?text=FX",
-          sizes: "512x512",
-          type: "image/png"
-        }
-      ]
-    };
-    const manifestBlob = new Blob([JSON.stringify(manifestJson)], { type: 'application/json' });
-    const manifestUrl = URL.createObjectURL(manifestBlob);
-    const linkEl = document.createElement('link');
-    linkEl.rel = 'manifest';
-    linkEl.href = manifestUrl;
-    document.head.appendChild(linkEl);
+// 底部選單
+function openSheet(id) { $('mask').classList.add('open'); $(id).classList.add('open'); }
+function closeSheets() { $('mask').classList.remove('open'); document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open')); }
+$('mask').addEventListener('click', closeSheets);
+$('installOk').addEventListener('click', closeSheets);
+document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
+  state.pickFor = b.dataset.pick; renderPick(); $('pickList').parentElement.scrollTop = 0; openSheet('pickSheet');
+}));
+$('pickList').addEventListener('click', e => {
+  const r = e.target.closest('[data-code]'); if (!r) return;
+  const code = r.dataset.code;
+  if (state.pickFor === 'from') { if (code === state.to) state.to = state.from; state.from = code; }
+  else { if (code === state.from) state.from = state.to; state.to = code; }
+  closeSheets(); render();
+});
 
-    // 分類篩選按鈕
-    const filterAll = document.getElementById('filterAll');
-    const filterAsia = document.getElementById('filterAsia');
-    const filterWest = document.getElementById('filterWest');
+// 更新（模擬微幅波動，與原版相同）
+$('refreshBtn').addEventListener('click', () => {
+  $('refreshIcon').classList.add('spin');
+  setTimeout(() => {
+    currencies.forEach(c => { if (c.code !== 'USD') c.rateToUSD = +(c.rateToUSD * (1 + (Math.random() - 0.5) * 0.003)).toFixed(4); });
+    stamp(); render();
+    $('refreshIcon').classList.remove('spin');
+  }, 500);
+});
+function stamp() {
+  const n = new Date(), p = x => String(x).padStart(2, '0');
+  $('updated').textContent = `更新於 ${p(n.getHours())}:${p(n.getMinutes())}`;
+}
 
-    let currentFilter = 'all';
+// 安裝
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if (standalone) $('tabInstall').style.display = 'none';
+let deferred;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferred = e;
+  if (!localStorage.getItem('fx-banner-closed')) $('installBanner').classList.add('show');
+});
+$('installGo').addEventListener('click', async () => {
+  if (!deferred) return openSheet('installSheet');
+  deferred.prompt(); await deferred.userChoice; deferred = null;
+  $('installBanner').classList.remove('show');
+});
+$('installClose').addEventListener('click', () => { $('installBanner').classList.remove('show'); localStorage.setItem('fx-banner-closed', '1'); });
+window.addEventListener('appinstalled', () => { $('installBanner').classList.remove('show'); $('tabInstall').style.display = 'none'; });
 
-    // 格式化數字 (千分位與靈活小數點)
-    function formatCurrencyNumber(val, decimals = 4) {
-      if (isNaN(val) || val === null) return '0.00';
-      if (val >= 1000) {
-        return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      } else if (val >= 1) {
-        return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: decimals });
-      } else {
-        return val.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
-      }
-    }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
-    // 初始化貨幣下拉選單
-    function populateDropdowns(filter = 'all') {
-      const currentFrom = fromCurrencySelect.value || 'TWD';
-      const currentTo = toCurrencySelect.value || 'USD';
-
-      fromCurrencySelect.innerHTML = '';
-      toCurrencySelect.innerHTML = '';
-
-      const filteredCurrencies = currencies.filter(c => {
-        if (filter === 'all') return true;
-        return c.region === filter;
-      });
-
-      // 產生選項分組 (亞洲 / 歐美)
-      const groups = {
-        'asia': { label: '🌏 亞洲地區貨幣', items: [] },
-        'west': { label: '🌍 歐美與大洋洲貨幣', items: [] }
-      };
-
-      filteredCurrencies.forEach(item => {
-        groups[item.region].items.push(item);
-      });
-
-      [fromCurrencySelect, toCurrencySelect].forEach((selectEl) => {
-        Object.keys(groups).forEach(key => {
-          const group = groups[key];
-          if (group.items.length > 0) {
-            const optgroup = document.createElement('optgroup');
-            optgroup.label = group.label;
-            group.items.forEach(cur => {
-              const option = document.createElement('option');
-              option.value = cur.code;
-              option.textContent = `${cur.flag} ${cur.code} - ${cur.name}`;
-              optgroup.appendChild(option);
-            });
-            selectEl.appendChild(optgroup);
-          }
-        });
-      });
-
-      // 保留原有選擇，如果當前篩選過濾掉了，則取首個預設值
-      const hasFrom = filteredCurrencies.some(c => c.code === currentFrom);
-      const hasTo = filteredCurrencies.some(c => c.code === currentTo);
-
-      fromCurrencySelect.value = hasFrom ? currentFrom : (filteredCurrencies[0]?.code || 'TWD');
-      toCurrencySelect.value = hasTo ? currentTo : (filteredCurrencies[1]?.code || 'USD');
-
-      updateBadgesAndSymbols();
-    }
-
-    // 更新地區標籤與符號顯示
-    function updateBadgesAndSymbols() {
-      const fromObj = currencies.find(c => c.code === fromCurrencySelect.value);
-      const toObj = currencies.find(c => c.code === toCurrencySelect.value);
-
-      if (fromObj) {
-        fromSymbol.textContent = fromObj.code;
-        fromRegionBadge.textContent = `地區：${fromObj.region === 'asia' ? '亞洲' : '歐美'}`;
-      }
-      if (toObj) {
-        toSymbol.textContent = toObj.code;
-        toRegionBadge.textContent = `地區：${toObj.region === 'asia' ? '亞洲' : '歐美'}`;
-        resultTargetUnit.textContent = toObj.code;
-      }
-    }
-
-    // 計算自持有幣別轉換到目標幣別 (From -> To)
-    function calculateFromAmount() {
-      const fromCode = fromCurrencySelect.value;
-      const toCode = toCurrencySelect.value;
-      const amount = parseFloat(fromAmountInput.value);
-
-      if (isNaN(amount) || amount <= 0) {
-        toAmountInput.value = '';
-        resultTotalDisplay.textContent = '0.00';
-        return;
-      }
-
-      const fromData = currencies.find(c => c.code === fromCode);
-      const toData = currencies.find(c => c.code === toCode);
-
-      if (!fromData || !toData) return;
-
-      // 匯率計算公式：(金額 / From對USD匯率) * To對USD匯率
-      const rateFromTo = toData.rateToUSD / fromData.rateToUSD;
-      const rateToFrom = fromData.rateToUSD / toData.rateToUSD;
-      const convertedTotal = amount * rateFromTo;
-
-      // 更新結果
-      toAmountInput.value = convertedTotal >= 1 ? convertedTotal.toFixed(2) : convertedTotal.toFixed(4);
-      resultTotalDisplay.textContent = formatCurrencyNumber(convertedTotal, 4);
-
-      // 更新文字說明
-      rateFormula.textContent = `1 ${fromCode} ≈ ${formatCurrencyNumber(rateFromTo, 4)} ${toCode}`;
-      inverseRateFormula.textContent = `1 ${toCode} ≈ ${formatCurrencyNumber(rateToFrom, 4)} ${fromCode}`;
-    }
-
-    // 反向計算 (To -> From)
-    function calculateToAmount() {
-      const fromCode = fromCurrencySelect.value;
-      const toCode = toCurrencySelect.value;
-      const targetAmount = parseFloat(toAmountInput.value);
-
-      if (isNaN(targetAmount) || targetAmount <= 0) {
-        fromAmountInput.value = '';
-        resultTotalDisplay.textContent = '0.00';
-        return;
-      }
-
-      const fromData = currencies.find(c => c.code === fromCode);
-      const toData = currencies.find(c => c.code === toCode);
-
-      if (!fromData || !toData) return;
-
-      const rateToFrom = fromData.rateToUSD / toData.rateToUSD;
-      const rateFromTo = toData.rateToUSD / fromData.rateToUSD;
-      const calculatedSource = targetAmount * rateToFrom;
-
-      fromAmountInput.value = calculatedSource >= 1 ? calculatedSource.toFixed(2) : calculatedSource.toFixed(4);
-      resultTotalDisplay.textContent = formatCurrencyNumber(targetAmount, 4);
-
-      rateFormula.textContent = `1 ${fromCode} ≈ ${formatCurrencyNumber(rateFromTo, 4)} ${toCode}`;
-      inverseRateFormula.textContent = `1 ${toCode} ≈ ${formatCurrencyNumber(rateToFrom, 4)} ${fromCode}`;
-    }
-
-    // 互換幣別
-    function swapCurrencies() {
-      const tempVal = fromCurrencySelect.value;
-      fromCurrencySelect.value = toCurrencySelect.value;
-      toCurrencySelect.value = tempVal;
-      
-      updateBadgesAndSymbols();
-      calculateFromAmount();
-      renderExchangeRatesList();
-    }
-
-    // 渲染右側快速匯率看板 (以目前選擇的 From 幣別為基準)
-    function renderExchangeRatesList() {
-      const baseCode = fromCurrencySelect.value;
-      const baseData = currencies.find(c => c.code === baseCode);
-      if (!baseData) return;
-
-      quickCompareBase.textContent = `基準: 1 ${baseCode}`;
-      exchangeRateList.innerHTML = '';
-
-      currencies.forEach(cur => {
-        if (cur.code === baseCode) return;
-
-        // 計算 1 Base 對該貨幣
-        const rate = cur.rateToUSD / baseData.rateToUSD;
-
-        const row = document.createElement('div');
-        row.className = 'py-2.5 flex items-center justify-between hover:bg-slate-50/80 px-2 rounded-xl transition-colors cursor-pointer';
-        row.title = `點擊以切換至兌換 ${cur.name}`;
-        
-        row.innerHTML = `
-          <div class="flex items-center space-x-3">
-            <span class="text-xl">${cur.flag}</span>
-            <div>
-              <div class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                <span>${cur.code}</span>
-                <span class="text-[10px] px-1.5 py-0.2 rounded font-normal ${cur.region === 'asia' ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'}">
-                  ${cur.region === 'asia' ? '亞洲' : '歐美'}
-                </span>
-              </div>
-              <p class="text-[11px] text-slate-400">${cur.name}</p>
-            </div>
-          </div>
-          <div class="text-right">
-            <div class="text-xs font-bold text-slate-800">${formatCurrencyNumber(rate, 4)}</div>
-            <div class="text-[10px] text-slate-400 font-mono">${cur.symbol}</div>
-          </div>
-        `;
-
-        // 點擊後直接切換為目標幣別
-        row.addEventListener('click', () => {
-          toCurrencySelect.value = cur.code;
-          updateBadgesAndSymbols();
-          calculateFromAmount();
-        });
-
-        exchangeRateList.appendChild(row);
-      });
-    }
-
-    // 快捷面額設定
-    window.setAmount = function(val) {
-      fromAmountInput.value = val;
-      calculateFromAmount();
-    };
-
-    // 篩選按鈕樣式切換
-    function updateFilterTabStyles(activeBtn) {
-      [filterAll, filterAsia, filterWest].forEach(btn => {
-        btn.className = 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all font-medium';
-      });
-      activeBtn.className = 'px-3.5 py-1.5 rounded-lg bg-white text-indigo-600 shadow-sm font-semibold transition-all';
-    }
-
-    // 模擬匯率即時刷新 (隨機微調波動模擬)
-    function simulateRatesRefresh() {
-      refreshIcon.classList.add('fa-spin');
-      refreshBtn.disabled = true;
-
-      setTimeout(() => {
-        currencies.forEach(cur => {
-          if (cur.code !== 'USD') {
-            // 微幅波動 ±0.15%
-            const delta = (Math.random() - 0.5) * 0.003;
-            cur.rateToUSD = +(cur.rateToUSD * (1 + delta)).toFixed(4);
-          }
-        });
-
-        const now = new Date();
-        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-        lastUpdatedTime.textContent = `更新於: ${timeStr}`;
-
-        calculateFromAmount();
-        renderExchangeRatesList();
-
-        refreshIcon.classList.remove('fa-spin');
-        refreshBtn.disabled = false;
-      }, 500);
-    }
-
-    // 事件監聽綁定
-    fromAmountInput.addEventListener('input', calculateFromAmount);
-    toAmountInput.addEventListener('input', calculateToAmount);
-
-    fromCurrencySelect.addEventListener('change', () => {
-      updateBadgesAndSymbols();
-      calculateFromAmount();
-      renderExchangeRatesList();
-    });
-
-    toCurrencySelect.addEventListener('change', () => {
-      updateBadgesAndSymbols();
-      calculateFromAmount();
-    });
-
-    swapBtn.addEventListener('click', swapCurrencies);
-    refreshBtn.addEventListener('click', simulateRatesRefresh);
-
-    // 篩選切換
-    filterAll.addEventListener('click', () => {
-      currentFilter = 'all';
-      updateFilterTabStyles(filterAll);
-      populateDropdowns('all');
-      calculateFromAmount();
-      renderExchangeRatesList();
-    });
-
-    filterAsia.addEventListener('click', () => {
-      currentFilter = 'asia';
-      updateFilterTabStyles(filterAsia);
-      populateDropdowns('asia');
-      calculateFromAmount();
-      renderExchangeRatesList();
-    });
-
-    filterWest.addEventListener('click', () => {
-      currentFilter = 'west';
-      updateFilterTabStyles(filterWest);
-      populateDropdowns('west');
-      calculateFromAmount();
-      renderExchangeRatesList();
-    });
-
-    // 初始化啟動
-    window.addEventListener('DOMContentLoaded', () => {
-      populateDropdowns('all');
-      calculateFromAmount();
-      renderExchangeRatesList();
-      
-      const now = new Date();
-      lastUpdatedTime.textContent = `更新於: ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    });
-  </script>
+stamp(); render();
+</script>
 </body>
 </html>
-
