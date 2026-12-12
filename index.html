@@ -27,7 +27,7 @@
     font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
     background: var(--bg); color: var(--text);
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
-    display: flex; flex-direction: column; height: 100dvh;
+    display: flex; flex-direction: column; height: var(--app-h, 100dvh);
   }
   button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
   button:active { opacity: .75; }
@@ -53,6 +53,7 @@
 
   /* 換算頁 */
   .conv { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 12px 0; gap: 10px; }
+  .cards, .rateline, .chips { flex: none; }
   .cards { position: relative; display: flex; flex-direction: column; gap: 8px; }
   .ccard {
     background: var(--card); border-radius: 18px; padding: 12px 14px;
@@ -81,7 +82,8 @@
   .chip { flex: none; padding: 7px 14px; border-radius: 999px; background: var(--card); font-size: 13px; font-weight: 600; color: #334155; box-shadow: 0 1px 2px rgba(15,23,42,.06); }
 
   .keypad {
-    flex: 1; min-height: 210px; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr;
+    flex: 1; min-height: 0; max-height: 340px; margin-top: auto;
+    display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr;
     gap: 8px; padding: 4px 0 12px;
   }
   .key { background: var(--card); border-radius: 14px; font-size: 24px; font-weight: 600; box-shadow: 0 1px 2px rgba(15,23,42,.08); display: grid; place-items: center; }
@@ -121,7 +123,7 @@
   .sheet-mask.open { opacity: 1; pointer-events: auto; }
   .sheet {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; background: var(--bg);
-    border-radius: 20px 20px 0 0; max-height: 80dvh; display: flex; flex-direction: column;
+    border-radius: 20px 20px 0 0; max-height: calc(var(--app-h, 100dvh) * .8); display: flex; flex-direction: column;
     transform: translateY(100%); transition: transform .25s ease; padding-bottom: var(--safe-b);
   }
   .sheet.open { transform: none; }
@@ -266,6 +268,18 @@ const currencies = [
   { code: 'NZD', name: '紐西蘭幣', region: 'west', flag: '🇳🇿', symbol: 'NZ$', rateToUSD: 1.66 }
 ];
 const $ = id => document.getElementById(id);
+
+// 手機若開著「電腦版網站」，畫面會以約 980px 寬顯示而縮得很小：放大到手機實際寬度
+function fitScreen() {
+  const dw = Math.min(screen.width, screen.height);
+  const z = dw && dw < 600 && innerWidth > dw * 1.3 ? innerWidth / dw : 1;
+  const root = document.documentElement;
+  root.style.zoom = z === 1 ? '' : z;
+  if (z === 1) root.style.removeProperty('--app-h');
+  else root.style.setProperty('--app-h', (innerHeight / z) + 'px');
+}
+fitScreen();
+addEventListener('resize', fitScreen);
 const byCode = code => currencies.find(c => c.code === code);
 
 const saved = JSON.parse(localStorage.getItem('fx-state') || '{}');
