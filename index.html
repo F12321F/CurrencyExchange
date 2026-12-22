@@ -428,19 +428,87 @@ $('pickList').addEventListener('click', e => {
   closeSheets(); render();
 });
 
-// 更新（模擬微幅波動，與原版相同）
-$('refreshBtn').addEventListener('click', () => {
-  $('refreshIcon').classList.add('spin');
-  setTimeout(() => {
-    currencies.forEach(c => { if (c.code !== 'USD') c.rateToUSD = +(c.rateToUSD * (1 + (Math.random() - 0.5) * 0.003)).toFixed(4); });
-    stamp(); render();
-    $('refreshIcon').classList.remove('spin');
-  }, 500);
-});
-function stamp() {
-  const n = new Date(), p = x => String(x).padStart(2, '0');
-  $('updated').textContent = `更新於 ${p(n.getHours())}:${p(n.getMinutes())}`;
+// 真實匯率：先用上次存下的匯率，再上網抓最新的（免費來源約每日更新）
+const RATE_SOURCES = [
+  {
+    url: 'https://open.er-api.com/v6/latest/USD',
+    parse: d => d && d.result === 'success' && d.rates ? { rates: d.rates, time: d.time_last_update_unix * 1000 } : null
+  },
+  {
+    url: 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json',
+    parse: d => d && d.usd ? { rates: upper(d.usd), time: Date.parse(d.date) } : null
+  },
+  {
+    url: 'https://latest.currency-api.pages.dev/v1/currencies/usd.json',
+    parse: d => d && d.usd ? { rates: upper(d.usd), time: Date.parse(d.date) } : null
+  }
+];
+function upper(o) { const r = {}; for (const k in o) r[k.toUpperCase()] = o[k]; return r; }
+
+const STALE_MS = 60 * 60 * 1000;   // 超過 1 小時沒抓就自動重抓
+let rateInfo = null;               // { rates, time, fetched }
+
+function applyRates(info) {
+  let ok = false;
+  currencies.forEach(c => {
+    const v = Number(info.rates[c.code]);
+    if (v > 0) { c.rateToUSD = v; ok = true; }
+  });
+  if (ok) rateInfo = info;
+  return ok;
 }
+
+function showStatus(msg) {
+  const p = x => String(x).padStart(2, '0');
+  const when = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+  $('updated').textContent = msg || (rateInfo ? `匯率資料時間 ${when(rateInfo.time)}` : '使用內建參考匯率（尚未連線）');
+}
+
+async function fetchJSON(url) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const res = await fetch(url, { cache: 'no-store', signal: ctl.signal });
+    if (!res.ok) throw new Error(res.status);
+    return await res.json();
+  } finally { clearTimeout(t); }
+}
+
+let loading = false;
+async function refreshRates(manual) {
+  if (loading) return;
+  loading = true;
+  $('refreshIcon').classList.add('spin');
+  if (manual) showStatus('正在取得最新匯率…');
+  let got = null;
+  for (const src of RATE_SOURCES) {
+    try { got = src.parse(await fetchJSON(src.url)); } catch (e) { got = null; }
+    if (got && isFinite(got.time)) break;
+    got = null;
+  }
+  if (got) {
+    got.fetched = Date.now();
+    if (applyRates(got)) localStorage.setItem('fx-rates', JSON.stringify(got));
+    showStatus();
+    render();
+  } else {
+    showStatus(rateInfo ? `無法連線，使用 ${new Date(rateInfo.time).getMonth() + 1}/${new Date(rateInfo.time).getDate()} 的匯率` : '無法連線，使用內建參考匯率');
+  }
+  $('refreshIcon').classList.remove('spin');
+  loading = false;
+}
+
+try {
+  const cached = JSON.parse(localStorage.getItem('fx-rates') || 'null');
+  if (cached && cached.rates) applyRates(cached);
+} catch (e) {}
+
+$('refreshBtn').addEventListener('click', () => refreshRates(true));
+// 回到 App 時，匯率太舊就自動更新
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && (!rateInfo || Date.now() - rateInfo.fetched > STALE_MS)) refreshRates(false);
+});
+window.addEventListener('online', () => refreshRates(false));
 
 // 安裝
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -460,7 +528,8 @@ window.addEventListener('appinstalled', () => { $('installBanner').classList.rem
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
-stamp(); render();
+showStatus(); render();
+refreshRates(false);
 </script>
 </body>
 </html>

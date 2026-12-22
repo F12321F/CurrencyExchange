@@ -1,5 +1,5 @@
 // 離線快取：網路優先，失敗時使用快取
-const CACHE = 'fx-v2';
+const CACHE = 'fx-v3';
 const ASSETS = ['./', 'index.html', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -11,6 +11,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).origin !== location.origin) return; // 匯率 API 不經快取
   e.respondWith(
     fetch(e.request)
       .then(res => {
