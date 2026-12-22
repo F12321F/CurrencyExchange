@@ -112,6 +112,12 @@
   .row .bs.na { color: #cbd5e1; font-weight: 400; }
   .bs-head { display: flex; justify-content: flex-end; gap: 12px; padding: 0 26px 6px; font-size: 12px; color: var(--muted); flex: none; }
   .bs-head span { width: 76px; text-align: right; }
+  .cost { flex: none; background: var(--card); border-radius: 18px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(15,23,42,.06); }
+  .cost .lbl { font-size: 12px; color: var(--muted); }
+  .cost .big { font-size: 38px; font-weight: 800; color: var(--brand); letter-spacing: -.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cost .big small { font-size: 18px; font-weight: 700; margin-right: 4px; }
+  .cost .sub { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+  .cost .sub b { color: #334155; }
   .typebtn { margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-weight: 700; font-size: 12px; }
   .row.sel { background: var(--brand-soft); }
 
@@ -202,6 +208,33 @@
       </div>
     </section>
 
+    <!-- 購物 -->
+    <section class="page" id="page-shop">
+      <div class="conv">
+        <div class="ccard active">
+          <button class="cur-btn" data-pick="shop">
+            <span class="flag" id="shopFlag"></span>
+            <span><div class="code" id="shopCode"></div><div class="name" id="shopName"></div></span>
+            <span class="chev">▼</span>
+          </button>
+          <div class="amount"><div class="val" id="shopVal">0</div><div class="lbl">當地標價</div></div>
+        </div>
+        <div class="cost">
+          <div class="lbl">約合新台幣（你實際花的錢）</div>
+          <div class="big"><small>NT$</small><span id="shopTwd">0</span></div>
+          <div class="sub" id="shopRate"></div>
+          <div class="sub" id="shopCardEst"></div>
+        </div>
+        <div class="rateline"><span>匯率種類</span><button class="typebtn" id="shopTypeBtn"></button></div>
+        <div class="keypad" id="shopKeypad">
+          <button class="key" data-k="7">7</button><button class="key" data-k="8">8</button><button class="key" data-k="9">9</button><button class="key fn del" data-k="back">⌫</button>
+          <button class="key" data-k="4">4</button><button class="key" data-k="5">5</button><button class="key" data-k="6">6</button><button class="key fn" data-k="clear">C</button>
+          <button class="key" data-k="1">1</button><button class="key" data-k="2">2</button><button class="key" data-k="3">3</button><button class="key fn" data-k="00">00</button>
+          <button class="key" data-k=".">.</button><button class="key wide" data-k="0">0</button><button class="key fn" data-k="000">000</button>
+        </div>
+      </div>
+    </section>
+
     <!-- 行情 -->
     <section class="page" id="page-rates">
       <div class="seg" id="rateSeg">
@@ -220,6 +253,10 @@
     <button class="tab on" data-tab="convert">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8"/></svg>
       換算
+    </button>
+    <button class="tab" data-tab="shop">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      購物
     </button>
     <button class="tab" data-tab="rates">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
@@ -299,11 +336,15 @@ const state = {
   input: saved.input || '1000',   // 正在輸入的字串
   side: 'from',                   // 鍵盤輸入的一方
   fresh: true,                    // 下一個數字取代目前金額
+  shopCur: byCode(saved.shopCur) && saved.shopCur !== 'TWD' ? saved.shopCur : 'KRW',
+  shopInput: saved.shopInput || '0',
+  shopFresh: true,
+  tab: saved.tab || 'convert',
   type: saved.type === 'spot' ? 'spot' : 'cash',   // 臺銀現金 / 即期匯率
   rateFilter: 'all',
   pickFor: 'from', pickFilter: 'all'
 };
-const save = () => localStorage.setItem('fx-state', JSON.stringify({ from: state.from, to: state.to, input: state.input, type: state.type }));
+const save = () => localStorage.setItem('fx-state', JSON.stringify({ from: state.from, to: state.to, input: state.input, type: state.type, shopCur: state.shopCur, shopInput: state.shopInput, tab: state.tab }));
 
 function fmt(v) {
   if (!isFinite(v)) return '0';
@@ -352,6 +393,7 @@ function render() {
   $('rateLine').textContent = `1 ${f.code} ≈ ${fmt(conv(1, f.code, t.code))} ${t.code}　·　臺銀`;
   $('typeBtn').textContent = `${TYPE_NAME[state.type]}匯率 ⇄`;
   renderRates();
+  renderShop();
   save();
 }
 
@@ -370,11 +412,30 @@ function renderRates() {
     }).join('');
 }
 
+// 購物模式：當地價格 × 臺銀「本行賣出」= 你換這筆外幣要花的台幣
+function renderShop() {
+  const c = byCode(state.shopCur), b = c.bot || {};
+  const amt = parseFloat(state.shopInput) || 0;
+  $('shopFlag').textContent = c.flag; $('shopCode').textContent = c.code; $('shopName').textContent = c.name;
+  $('shopVal').textContent = fmtInput(state.shopInput);
+  $('shopTypeBtn').textContent = `${TYPE_NAME[state.type]}匯率 ⇄`;
+  const other = state.type === 'cash' ? 'spot' : 'cash';
+  const used = b[state.type + 'Sell'] ? state.type : b[other + 'Sell'] ? other : null;
+  const sell = used ? b[used + 'Sell'] : twd(c.code).sell;
+  $('shopTwd').textContent = fmt(Math.round(amt * sell * 100) / 100);
+  $('shopRate').innerHTML = used
+    ? `臺銀<b>${TYPE_NAME[used]}賣出</b>：1 ${c.code} = ${fmt(sell)} 台幣` + (used !== state.type ? `（臺銀沒有${c.name}${TYPE_NAME[state.type]}匯率）` : '')
+    : `尚未取得臺銀牌價，暫用內建參考匯率`;
+  $('shopCardEst').innerHTML = b.spotSell
+    ? `刷卡約 <b>NT$ ${fmt(Math.round(amt * b.spotSell * 1.015))}</b>（以即期賣出＋1.5% 海外手續費估算，實際依發卡組織匯率）`
+    : `刷卡：臺銀沒有${c.name}即期匯率可估算，可參考上方金額`;
+}
+
 function renderPick() {
-  const cur = state.pickFor === 'from' ? state.from : state.to;
-  $('pickTitle').textContent = state.pickFor === 'from' ? '選擇持有貨幣' : '選擇兌換貨幣';
+  const cur = state.pickFor === 'shop' ? state.shopCur : state.pickFor === 'from' ? state.from : state.to;
+  $('pickTitle').textContent = state.pickFor === 'shop' ? '選擇當地貨幣' : state.pickFor === 'from' ? '選擇持有貨幣' : '選擇兌換貨幣';
   $('pickList').innerHTML = currencies
-    .filter(c => state.pickFilter === 'all' || c.region === state.pickFilter)
+    .filter(c => (state.pickFilter === 'all' || c.region === state.pickFilter) && !(state.pickFor === 'shop' && c.code === 'TWD'))
     .map(c => `<button class="row${c.code === cur ? ' sel' : ''}" data-code="${c.code}">
         <span class="flag">${c.flag}</span>
         <span class="meta"><b>${c.code}</b><span>${c.name}</span></span>
@@ -383,18 +444,24 @@ function renderPick() {
 }
 
 // 鍵盤
+function edit(s, k, fresh) {
+  if (fresh && k !== 'back') s = '0';
+  if (k === 'clear') return '0';
+  if (k === 'back') return s.length > 1 ? s.slice(0, -1) : '0';
+  if (k === '.') return s.includes('.') ? s : s + '.';
+  if (s.replace('.', '').length + (k.length - 1) >= 12) return s;
+  if (k === '00' || k === '000') return s === '0' ? s : s + k;
+  return s === '0' ? k : s + k;
+}
 function key(k) {
-  let s = state.input;
   if (k === 'swap') return swap();
-  if (state.fresh && k !== 'back') s = '0';
+  state.input = edit(state.input, k, state.fresh);
   state.fresh = false;
-  if (k === 'clear') s = '0';
-  else if (k === 'back') s = s.length > 1 ? s.slice(0, -1) : '0';
-  else if (k === '.') { if (!s.includes('.')) s += '.'; }
-  else if (s.replace('.', '').length >= 12) return;
-  else if (k === '00') { if (s !== '0') s += '00'; }
-  else s = s === '0' ? k : s + k;
-  state.input = s;
+  render();
+}
+function shopKey(k) {
+  state.shopInput = edit(state.shopInput, k, state.shopFresh);
+  state.shopFresh = false;
   render();
 }
 function setSide(side) {
@@ -413,6 +480,8 @@ function swap() {
 }
 
 $('keypad').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) key(b.dataset.k); });
+$('shopKeypad').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) shopKey(b.dataset.k); });
+$('shopTypeBtn').addEventListener('click', () => { state.type = state.type === 'cash' ? 'spot' : 'cash'; render(); });
 $('swapBtn').addEventListener('click', swap);
 $('cardFrom').addEventListener('click', e => { if (!e.target.closest('.cur-btn')) setSide('from'); });
 $('cardTo').addEventListener('click', e => { if (!e.target.closest('.cur-btn')) setSide('to'); });
@@ -424,6 +493,7 @@ document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () =>
   if (t.dataset.tab === 'install') return openSheet('installSheet');
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + t.dataset.tab));
+  state.tab = t.dataset.tab; save();
 }));
 
 // 分段篩選
@@ -457,7 +527,8 @@ document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click'
 $('pickList').addEventListener('click', e => {
   const r = e.target.closest('[data-code]'); if (!r) return;
   const code = r.dataset.code;
-  if (state.pickFor === 'from') { if (code === state.to) state.to = state.from; state.from = code; }
+  if (state.pickFor === 'shop') { state.shopCur = code; state.shopFresh = true; }
+  else if (state.pickFor === 'from') { if (code === state.to) state.to = state.from; state.from = code; }
   else { if (code === state.from) state.from = state.to; state.to = code; }
   closeSheets(); render();
 });
@@ -549,6 +620,7 @@ window.addEventListener('appinstalled', () => { $('installBanner').classList.rem
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
 showStatus(); render();
+document.querySelector(`.tab[data-tab="${state.tab}"]`)?.click();
 refreshRates(false);
 </script>
 </body>

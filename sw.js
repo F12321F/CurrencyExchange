@@ -1,5 +1,5 @@
 // 離線快取：網路優先，失敗時使用快取
-const CACHE = 'fx-v4';
+const CACHE = 'fx-v5';
 const ASSETS = ['./', 'index.html', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
