@@ -94,6 +94,7 @@
 
   /* 行情頁 */
   .seg { display: flex; background: #e2e8f0; border-radius: 12px; padding: 3px; margin: 12px 12px 8px; flex: none; }
+  .seg + .seg { margin-top: 0; }
   .seg button { flex: 1; padding: 8px 0; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--muted); }
   .seg button.on { background: #fff; color: var(--brand); box-shadow: 0 1px 2px rgba(15,23,42,.1); }
   .base-note { font-size: 12px; color: var(--muted); padding: 0 16px 6px; flex: none; }
@@ -107,6 +108,11 @@
   .row .meta span { display: block; font-size: 12px; color: var(--muted); }
   .row .num { text-align: right; font-weight: 700; font-size: 15px; }
   .row .num span { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+  .row .bs { width: 76px; text-align: right; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .row .bs.na { color: #cbd5e1; font-weight: 400; }
+  .bs-head { display: flex; justify-content: flex-end; gap: 12px; padding: 0 26px 6px; font-size: 12px; color: var(--muted); flex: none; }
+  .bs-head span { width: 76px; text-align: right; }
+  .typebtn { margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-weight: 700; font-size: 12px; }
   .row.sel { background: var(--brand-soft); }
 
   /* 底部分頁列 */
@@ -185,7 +191,7 @@
             <div class="amount"><div class="val" id="toVal">0</div><div class="lbl">兌換為</div></div>
           </div>
         </div>
-        <div class="rateline" id="rateLine"></div>
+        <div class="rateline"><span id="rateLine"></span><button class="typebtn" id="typeBtn"></button></div>
         <div class="chips" id="chips"></div>
         <div class="keypad" id="keypad">
           <button class="key" data-k="7">7</button><button class="key" data-k="8">8</button><button class="key" data-k="9">9</button><button class="key fn del" data-k="back">⌫</button>
@@ -201,7 +207,11 @@
       <div class="seg" id="rateSeg">
         <button data-f="all" class="on">全部</button><button data-f="asia">亞洲</button><button data-f="west">歐美</button>
       </div>
-      <div class="base-note" id="baseNote"></div>
+      <div class="seg" id="typeSeg">
+        <button data-f="cash" class="on">現金匯率</button><button data-f="spot">即期匯率</button>
+      </div>
+      <div class="base-note" id="baseNote">臺灣銀行牌價（新台幣）· 點一下設為兌換目標</div>
+      <div class="bs-head"><span>本行買入</span><span>本行賣出</span></div>
       <div class="list scroll"><div class="group" id="rateList"></div></div>
     </section>
   </div>
@@ -289,10 +299,11 @@ const state = {
   input: saved.input || '1000',   // 正在輸入的字串
   side: 'from',                   // 鍵盤輸入的一方
   fresh: true,                    // 下一個數字取代目前金額
+  type: saved.type === 'spot' ? 'spot' : 'cash',   // 臺銀現金 / 即期匯率
   rateFilter: 'all',
   pickFor: 'from', pickFilter: 'all'
 };
-const save = () => localStorage.setItem('fx-state', JSON.stringify({ from: state.from, to: state.to, input: state.input }));
+const save = () => localStorage.setItem('fx-state', JSON.stringify({ from: state.from, to: state.to, input: state.input, type: state.type }));
 
 function fmt(v) {
   if (!isFinite(v)) return '0';
@@ -306,7 +317,23 @@ function fmtInput(s) {
   const iv = Number(i || 0).toLocaleString('en-US');
   return d !== undefined ? `${iv}.${d}` : iv;
 }
-const rate = (a, b) => byCode(b).rateToUSD / byCode(a).rateToUSD;
+// 臺銀牌價：每單位外幣兌新台幣。買入 = 銀行跟你買外幣，賣出 = 銀行賣外幣給你
+const TYPE_NAME = { cash: '現金', spot: '即期' };
+function twd(code, type = state.type) {
+  if (code === 'TWD') return { buy: 1, sell: 1, ok: true };
+  const c = byCode(code), b = c.bot;
+  if (b) {
+    const other = type === 'cash' ? 'spot' : 'cash';
+    const buy = b[type + 'Buy'] || b[other + 'Buy'], sell = b[type + 'Sell'] || b[other + 'Sell'];
+    if (buy && sell) return { buy, sell, ok: !!(b[type + 'Buy'] && b[type + 'Sell']) };
+  }
+  // 沒有臺銀資料時用內建參考中價
+  const mid = byCode('TWD').rateToUSD / c.rateToUSD;
+  return { buy: mid, sell: mid, ok: false };
+}
+// 把 from 賣給銀行換成台幣，再用台幣向銀行買 to
+const conv = (amount, from, to) => amount * twd(from).buy / twd(to).sell;
+const convBack = (amountTo, from, to) => amountTo * twd(to).sell / twd(from).buy;
 
 function render() {
   const f = byCode(state.from), t = byCode(state.to);
@@ -315,28 +342,32 @@ function render() {
   const typed = parseFloat(state.input) || 0;
   if (state.side === 'from') {
     $('fromVal').textContent = fmtInput(state.input);
-    $('toVal').textContent = fmt(typed * rate(state.from, state.to));
+    $('toVal').textContent = fmt(conv(typed, state.from, state.to));
   } else {
     $('toVal').textContent = fmtInput(state.input);
-    $('fromVal').textContent = fmt(typed * rate(state.to, state.from));
+    $('fromVal').textContent = fmt(convBack(typed, state.from, state.to));
   }
   $('cardFrom').classList.toggle('active', state.side === 'from');
   $('cardTo').classList.toggle('active', state.side === 'to');
-  $('rateLine').textContent = `1 ${f.code} ≈ ${fmt(rate(f.code, t.code))} ${t.code}　·　1 ${t.code} ≈ ${fmt(rate(t.code, f.code))} ${f.code}`;
+  $('rateLine').textContent = `1 ${f.code} ≈ ${fmt(conv(1, f.code, t.code))} ${t.code}　·　臺銀`;
+  $('typeBtn').textContent = `${TYPE_NAME[state.type]}匯率 ⇄`;
   renderRates();
   save();
 }
 
 function renderRates() {
-  const base = byCode(state.from);
-  $('baseNote').textContent = `以 1 ${base.code}（${base.name}）為基準，點一下設為兌換目標`;
+  document.querySelectorAll('#typeSeg button').forEach(b => b.classList.toggle('on', b.dataset.f === state.type));
+  const cell = v => v ? `<span class="bs">${fmt(v)}</span>` : '<span class="bs na">—</span>';
   $('rateList').innerHTML = currencies
-    .filter(c => c.code !== base.code && (state.rateFilter === 'all' || c.region === state.rateFilter))
-    .map(c => `<button class="row${c.code === state.to ? ' sel' : ''}" data-code="${c.code}">
+    .filter(c => c.code !== 'TWD' && (state.rateFilter === 'all' || c.region === state.rateFilter))
+    .map(c => {
+      const b = c.bot || {};
+      return `<button class="row${c.code === state.to ? ' sel' : ''}" data-code="${c.code}">
         <span class="flag">${c.flag}</span>
         <span class="meta"><b>${c.code}</b><span>${c.name}</span></span>
-        <span class="num">${fmt(rate(base.code, c.code))}<span>${c.symbol}</span></span>
-      </button>`).join('');
+        ${cell(b[state.type + 'Buy'])}${cell(b[state.type + 'Sell'])}
+      </button>`;
+    }).join('');
 }
 
 function renderPick() {
@@ -370,7 +401,7 @@ function setSide(side) {
   if (state.side === side) return;
   // 把目前另一邊顯示的數值作為新的輸入起點
   const typed = parseFloat(state.input) || 0;
-  const other = state.side === 'from' ? typed * rate(state.from, state.to) : typed * rate(state.to, state.from);
+  const other = state.side === 'from' ? conv(typed, state.from, state.to) : convBack(typed, state.from, state.to);
   state.input = String(+other.toFixed(other >= 1 ? 2 : 4));
   state.side = side;
   state.fresh = true;
@@ -404,10 +435,13 @@ function bindSeg(id, onChange) {
   });
 }
 bindSeg('rateSeg', f => { state.rateFilter = f; renderRates(); });
+bindSeg('typeSeg', f => { state.type = f; render(); });
+$('typeBtn').addEventListener('click', () => { state.type = state.type === 'cash' ? 'spot' : 'cash'; render(); });
 bindSeg('pickSeg', f => { state.pickFilter = f; renderPick(); });
 
 $('rateList').addEventListener('click', e => {
   const r = e.target.closest('[data-code]'); if (!r) return;
+  if (state.from === r.dataset.code) state.from = 'TWD';
   state.to = r.dataset.code; render();
   document.querySelector('.tab[data-tab="convert"]').click();
 });
@@ -428,31 +462,16 @@ $('pickList').addEventListener('click', e => {
   closeSheets(); render();
 });
 
-// 真實匯率：先用上次存下的匯率，再上網抓最新的（免費來源約每日更新）
-const RATE_SOURCES = [
-  {
-    url: 'https://open.er-api.com/v6/latest/USD',
-    parse: d => d && d.result === 'success' && d.rates ? { rates: d.rates, time: d.time_last_update_unix * 1000 } : null
-  },
-  {
-    url: 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json',
-    parse: d => d && d.usd ? { rates: upper(d.usd), time: Date.parse(d.date) } : null
-  },
-  {
-    url: 'https://latest.currency-api.pages.dev/v1/currencies/usd.json',
-    parse: d => d && d.usd ? { rates: upper(d.usd), time: Date.parse(d.date) } : null
-  }
-];
-function upper(o) { const r = {}; for (const k in o) r[k.toUpperCase()] = o[k]; return r; }
-
+// 臺灣銀行牌價：GitHub 排程定時從臺銀官網下載，存成同網站的 rates.json
+const RATES_URL = 'rates.json';
 const STALE_MS = 60 * 60 * 1000;   // 超過 1 小時沒抓就自動重抓
 let rateInfo = null;               // { rates, time, fetched }
 
 function applyRates(info) {
   let ok = false;
   currencies.forEach(c => {
-    const v = Number(info.rates[c.code]);
-    if (v > 0) { c.rateToUSD = v; ok = true; }
+    const r = info.rates[c.code];
+    if (r && (r.cashSell > 0 || r.spotSell > 0)) { c.bot = r; ok = true; }
   });
   if (ok) rateInfo = info;
   return ok;
@@ -461,7 +480,7 @@ function applyRates(info) {
 function showStatus(msg) {
   const p = x => String(x).padStart(2, '0');
   const when = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
-  $('updated').textContent = msg || (rateInfo ? `匯率資料時間 ${when(rateInfo.time)}` : '使用內建參考匯率（尚未連線）');
+  $('updated').textContent = msg || (rateInfo ? `臺灣銀行牌價 ${when(rateInfo.time)}` : '使用內建參考匯率（尚未連線）');
 }
 
 async function fetchJSON(url) {
@@ -481,14 +500,14 @@ async function refreshRates(manual) {
   $('refreshIcon').classList.add('spin');
   if (manual) showStatus('正在取得最新匯率…');
   let got = null;
-  for (const src of RATE_SOURCES) {
-    try { got = src.parse(await fetchJSON(src.url)); } catch (e) { got = null; }
-    if (got && isFinite(got.time)) break;
-    got = null;
-  }
+  try {
+    const d = await fetchJSON(RATES_URL + '?t=' + Date.now());
+    if (d && d.rates && d.rates.USD) got = { rates: d.rates, time: Date.parse(d.time) };
+  } catch (e) {}
+  if (got && !isFinite(got.time)) got.time = Date.now();
   if (got) {
     got.fetched = Date.now();
-    if (applyRates(got)) localStorage.setItem('fx-rates', JSON.stringify(got));
+    if (applyRates(got)) localStorage.setItem('fx-bot', JSON.stringify(got));
     showStatus();
     render();
   } else {
@@ -499,12 +518,13 @@ async function refreshRates(manual) {
 }
 
 try {
-  const cached = JSON.parse(localStorage.getItem('fx-rates') || 'null');
+  localStorage.removeItem('fx-rates');
+  const cached = JSON.parse(localStorage.getItem('fx-bot') || 'null');
   if (cached && cached.rates) applyRates(cached);
 } catch (e) {}
 
 $('refreshBtn').addEventListener('click', () => refreshRates(true));
-// 回到 App 時，匯率太舊就自動更新
+// 回到 App 時，超過 1 小時沒更新就自動重抓
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && (!rateInfo || Date.now() - rateInfo.fetched > STALE_MS)) refreshRates(false);
 });
