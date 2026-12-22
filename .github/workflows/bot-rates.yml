@@ -1,0 +1,32 @@
+name: 更新臺灣銀行牌價
+
+on:
+  schedule:
+    # 台灣時間週一至週五 08:07–17:37，每 30 分鐘（GitHub 排程可能延遲幾分鐘）
+    - cron: '7,37 0-9 * * 1-5'
+    # 每天晚上再抓一次
+    - cron: '17 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: bot-rates
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/fetch-bot-rates.mjs
+      - name: 有變動才提交
+        run: |
+          git add rates.json
+          if git diff --cached --quiet; then echo "沒有變動"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update Bank of Taiwan rates"
+          git push
