@@ -1,7 +1,7 @@
 {
   "source": "臺灣銀行",
   "url": "https://rate.bot.com.tw/xrt",
-  "time": "2026-12-23T21:00:00+08:00",
+  "time": "2026-12-24T02:40:00+08:00",
   "rates": {
     "USD": {
       "cashBuy": 32.695,
@@ -28,10 +28,10 @@
       "spotSell": 21.66
     },
     "CAD": {
-      "cashBuy": 22.52,
-      "spotBuy": 22.85,
-      "cashSell": 23.43,
-      "spotSell": 23.18
+      "cashBuy": 22.56,
+      "spotBuy": 22.89,
+      "cashSell": 23.47,
+      "spotSell": 23.22
     },
     "SGD": {
       "cashBuy": 24.86,
@@ -76,9 +76,9 @@
       "spotSell": 0.9998
     },
     "PHP": {
-      "cashBuy": 0.4496,
+      "cashBuy": 0.4504,
       "spotBuy": 0,
-      "cashSell": 0.5816,
+      "cashSell": 0.5824,
       "spotSell": 0
     },
     "IDR": {
@@ -94,9 +94,9 @@
       "spotSell": 35.685
     },
     "KRW": {
-      "cashBuy": 0.02298,
+      "cashBuy": 0.023,
       "spotBuy": 0,
-      "cashSell": 0.02688,
+      "cashSell": 0.0269,
       "spotSell": 0
     },
     "VND": {
