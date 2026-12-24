@@ -1,7 +1,7 @@
 {
   "source": "臺灣銀行",
   "url": "https://rate.bot.com.tw/xrt",
-  "time": "2026-12-24T21:21:00+08:00",
+  "time": "2026-12-25T02:41:00+08:00",
   "rates": {
     "USD": {
       "cashBuy": 32.64,
@@ -16,58 +16,58 @@
       "spotSell": 4.251
     },
     "GBP": {
-      "cashBuy": 41.05,
-      "spotBuy": 41.945,
-      "cashSell": 43.17,
-      "spotSell": 42.575
+      "cashBuy": 41.11,
+      "spotBuy": 42.005,
+      "cashSell": 43.23,
+      "spotSell": 42.635
     },
     "AUD": {
-      "cashBuy": 21.14,
-      "spotBuy": 21.355,
-      "cashSell": 21.92,
-      "spotSell": 21.7
+      "cashBuy": 21.15,
+      "spotBuy": 21.365,
+      "cashSell": 21.93,
+      "spotSell": 21.71
     },
     "CAD": {
-      "cashBuy": 22.52,
-      "spotBuy": 22.85,
-      "cashSell": 23.43,
-      "spotSell": 23.18
+      "cashBuy": 22.54,
+      "spotBuy": 22.87,
+      "cashSell": 23.45,
+      "spotSell": 23.2
     },
     "SGD": {
-      "cashBuy": 24.85,
-      "spotBuy": 25.32,
-      "cashSell": 25.76,
-      "spotSell": 25.54
+      "cashBuy": 24.86,
+      "spotBuy": 25.33,
+      "cashSell": 25.77,
+      "spotSell": 25.55
     },
     "CHF": {
-      "cashBuy": 37.41,
-      "spotBuy": 38.02,
-      "cashSell": 38.61,
-      "spotSell": 38.41
+      "cashBuy": 37.52,
+      "spotBuy": 38.13,
+      "cashSell": 38.72,
+      "spotSell": 38.52
     },
     "JPY": {
-      "cashBuy": 0.1949,
-      "spotBuy": 0.2017,
-      "cashSell": 0.2077,
-      "spotSell": 0.2067
+      "cashBuy": 0.195,
+      "spotBuy": 0.2018,
+      "cashSell": 0.2078,
+      "spotSell": 0.2068
     },
     "ZAR": {
       "cashBuy": 0,
-      "spotBuy": 1.817,
+      "spotBuy": 1.821,
       "cashSell": 0,
-      "spotSell": 1.907
+      "spotSell": 1.911
     },
     "SEK": {
       "cashBuy": 0,
-      "spotBuy": 3.09,
+      "spotBuy": 3.1,
       "cashSell": 0,
-      "spotSell": 3.21
+      "spotSell": 3.22
     },
     "NZD": {
-      "cashBuy": 17.32,
-      "spotBuy": 17.65,
-      "cashSell": 18.17,
-      "spotSell": 17.95
+      "cashBuy": 17.34,
+      "spotBuy": 17.67,
+      "cashSell": 18.19,
+      "spotSell": 17.97
     },
     "THB": {
       "cashBuy": 0.8453,
@@ -88,10 +88,10 @@
       "spotSell": 0
     },
     "EUR": {
-      "cashBuy": 34.5,
-      "spotBuy": 35.015,
-      "cashSell": 35.84,
-      "spotSell": 35.615
+      "cashBuy": 34.53,
+      "spotBuy": 35.045,
+      "cashSell": 35.87,
+      "spotSell": 35.645
     },
     "KRW": {
       "cashBuy": 0.02302,
