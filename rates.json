@@ -1,7 +1,7 @@
 {
   "source": "臺灣銀行",
   "url": "https://rate.bot.com.tw/xrt",
-  "time": "2026-12-25T20:25:00+08:00",
+  "time": "2026-12-26T00:25:00+08:00",
   "rates": {
     "USD": {
       "cashBuy": 32.64,
@@ -46,10 +46,10 @@
       "spotSell": 38.5
     },
     "JPY": {
-      "cashBuy": 0.195,
-      "spotBuy": 0.2018,
-      "cashSell": 0.2078,
-      "spotSell": 0.2068
+      "cashBuy": 0.1949,
+      "spotBuy": 0.2017,
+      "cashSell": 0.2077,
+      "spotSell": 0.2067
     },
     "ZAR": {
       "cashBuy": 0,
