@@ -1,7 +1,7 @@
 {
   "source": "臺灣銀行",
   "url": "https://rate.bot.com.tw/xrt",
-  "time": "2026-12-26T00:25:00+08:00",
+  "time": "2026-12-26T09:25:00+08:00",
   "rates": {
     "USD": {
       "cashBuy": 32.64,
@@ -16,10 +16,10 @@
       "spotSell": 4.251
     },
     "GBP": {
-      "cashBuy": 41.09,
-      "spotBuy": 41.985,
-      "cashSell": 43.21,
-      "spotSell": 42.615
+      "cashBuy": 41.1,
+      "spotBuy": 41.995,
+      "cashSell": 43.22,
+      "spotSell": 42.625
     },
     "AUD": {
       "cashBuy": 21.17,
@@ -40,10 +40,10 @@
       "spotSell": 25.55
     },
     "CHF": {
-      "cashBuy": 37.5,
-      "spotBuy": 38.11,
-      "cashSell": 38.7,
-      "spotSell": 38.5
+      "cashBuy": 37.48,
+      "spotBuy": 38.09,
+      "cashSell": 38.68,
+      "spotSell": 38.48
     },
     "JPY": {
       "cashBuy": 0.1949,
@@ -88,15 +88,15 @@
       "spotSell": 0
     },
     "EUR": {
-      "cashBuy": 34.56,
-      "spotBuy": 35.075,
-      "cashSell": 35.9,
-      "spotSell": 35.675
+      "cashBuy": 34.54,
+      "spotBuy": 35.055,
+      "cashSell": 35.88,
+      "spotSell": 35.655
     },
     "KRW": {
-      "cashBuy": 0.02287,
+      "cashBuy": 0.02305,
       "spotBuy": 0,
-      "cashSell": 0.02677,
+      "cashSell": 0.02695,
       "spotSell": 0
     },
     "VND": {
@@ -112,10 +112,10 @@
       "spotSell": 0
     },
     "CNY": {
-      "cashBuy": 4.846,
-      "spotBuy": 4.913,
-      "cashSell": 5.008,
-      "spotSell": 4.973
+      "cashBuy": 4.847,
+      "spotBuy": 4.914,
+      "cashSell": 5.009,
+      "spotSell": 4.974
     }
   }
 }
