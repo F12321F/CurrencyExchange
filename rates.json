@@ -1,79 +1,79 @@
 {
   "source": "臺灣銀行",
   "url": "https://rate.bot.com.tw/xrt",
-  "time": "2026-12-29T05:31:00+08:00",
+  "time": "2026-12-29T14:51:00+08:00",
   "rates": {
     "USD": {
-      "cashBuy": 32.645,
-      "spotBuy": 32.97,
-      "cashSell": 33.315,
-      "spotSell": 33.12
+      "cashBuy": 32.63,
+      "spotBuy": 32.98,
+      "cashSell": 33.3,
+      "spotSell": 33.08
     },
     "HKD": {
-      "cashBuy": 4.06,
-      "spotBuy": 4.181,
-      "cashSell": 4.264,
-      "spotSell": 4.251
+      "cashBuy": 4.058,
+      "spotBuy": 4.184,
+      "cashSell": 4.262,
+      "spotSell": 4.244
     },
     "GBP": {
-      "cashBuy": 41.03,
-      "spotBuy": 41.925,
-      "cashSell": 43.15,
-      "spotSell": 42.555
+      "cashBuy": 41,
+      "spotBuy": 42.01,
+      "cashSell": 43.12,
+      "spotSell": 42.41
     },
     "AUD": {
-      "cashBuy": 21.13,
-      "spotBuy": 21.345,
-      "cashSell": 21.91,
-      "spotSell": 21.69
+      "cashBuy": 21.11,
+      "spotBuy": 21.4,
+      "cashSell": 21.89,
+      "spotSell": 21.6
     },
     "CAD": {
-      "cashBuy": 22.54,
-      "spotBuy": 22.87,
-      "cashSell": 23.45,
-      "spotSell": 23.2
+      "cashBuy": 22.5,
+      "spotBuy": 22.9,
+      "cashSell": 23.41,
+      "spotSell": 23.1
     },
     "SGD": {
       "cashBuy": 24.82,
-      "spotBuy": 25.29,
+      "spotBuy": 25.31,
       "cashSell": 25.73,
-      "spotSell": 25.51
+      "spotSell": 25.49
     },
     "CHF": {
-      "cashBuy": 37.4,
+      "cashBuy": 37.33,
       "spotBuy": 38.01,
-      "cashSell": 38.6,
-      "spotSell": 38.4
+      "cashSell": 38.53,
+      "spotSell": 38.26
     },
     "JPY": {
-      "cashBuy": 0.1939,
-      "spotBuy": 0.2007,
-      "cashSell": 0.2067,
-      "spotSell": 0.2057
+      "cashBuy": 0.1937,
+      "spotBuy": 0.201,
+      "cashSell": 0.2065,
+      "spotSell": 0.205
     },
     "ZAR": {
       "cashBuy": 0,
-      "spotBuy": 1.808,
+      "spotBuy": 1.811,
       "cashSell": 0,
-      "spotSell": 1.898
+      "spotSell": 1.891
     },
     "SEK": {
       "cashBuy": 0,
       "spotBuy": 3.09,
       "cashSell": 0,
-      "spotSell": 3.21
+      "spotSell": 3.19
     },
     "NZD": {
-      "cashBuy": 17.3,
-      "spotBuy": 17.63,
-      "cashSell": 18.15,
-      "spotSell": 17.93
+      "cashBuy": 17.28,
+      "spotBuy": 17.66,
+      "cashSell": 18.13,
+      "spotSell": 17.86
     },
     "THB": {
-      "cashBuy": 0.8425,
-      "spotBuy": 0.9529,
-      "cashSell": 1.0325,
-      "spotSell": 0.9989
+      "cashBuy": 0.8413,
+      "spotBuy": 0.9547,
+      "cashSell": 1.0313,
+      "spotSell": 0.9947
     },
     "PHP": {
       "cashBuy": 0.4477,
@@ -82,40 +82,40 @@
       "spotSell": 0
     },
     "IDR": {
-      "cashBuy": 0.00138,
+      "cashBuy": 0.00143,
       "spotBuy": 0,
-      "cashSell": 0.00208,
+      "cashSell": 0.00213,
       "spotSell": 0
     },
     "EUR": {
-      "cashBuy": 34.45,
-      "spotBuy": 34.965,
-      "cashSell": 35.79,
-      "spotSell": 35.565
+      "cashBuy": 34.41,
+      "spotBuy": 35.03,
+      "cashSell": 35.75,
+      "spotSell": 35.43
     },
     "KRW": {
-      "cashBuy": 0.02294,
+      "cashBuy": 0.02307,
       "spotBuy": 0,
-      "cashSell": 0.02684,
+      "cashSell": 0.02697,
       "spotSell": 0
     },
     "VND": {
-      "cashBuy": 0.00103,
+      "cashBuy": 0.00105,
       "spotBuy": 0,
-      "cashSell": 0.00144,
+      "cashSell": 0.00146,
       "spotSell": 0
     },
     "MYR": {
-      "cashBuy": 6.904,
+      "cashBuy": 6.905,
       "spotBuy": 0,
-      "cashSell": 8.429,
+      "cashSell": 8.43,
       "spotSell": 0
     },
     "CNY": {
-      "cashBuy": 4.85,
-      "spotBuy": 4.917,
-      "cashSell": 5.012,
-      "spotSell": 4.977
+      "cashBuy": 4.851,
+      "spotBuy": 4.923,
+      "cashSell": 5.013,
+      "spotSell": 4.973
     }
   }
 }
